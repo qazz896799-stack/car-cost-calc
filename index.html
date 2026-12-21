@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日本外匯車落地成本試算表（即時匯率＋即期/現金賣出切換版）</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      font-size: 16px;
+      background: #f1f5f9;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+    .container { max-width: 780px; margin: 0 auto; }
+    header {
+      background: #1e3a8a;
+      color: #fff;
+      padding: 20px 22px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+    }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    header p { margin: 6px 0 0; font-size: 0.95rem; opacity: 0.92; }
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: center;
+    }
+    .status-pill {
+      font-size: 0.88rem;
+      background: #059669;
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .rate-pill {
+      font-size: 0.88rem;
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .card.reverse-card {
+      border: 2px solid #0f766e;
+      background: #f0fdfa;
+    }
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: #1e3a8a;
+      margin: 0 0 16px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #eff6ff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .reverse-card .card-title {
+      color: #0f766e;
+      border-bottom-color: #ccfbf1;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .field { display: flex; flex-direction: column; }
+    label {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #1e293b;
+    }
+    .hint {
+      font-size: 0.86rem;
+      color: #475569;
+      font-weight: 500;
+    }
+    input[type="number"] {
+      padding: 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 1.08rem;
+      background: #fff;
+      width: 100%;
+      color: #0f172a;
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: #1e3a8a;
+    }
+    .reverse-card input[type="number"]:focus {
+      border-color: #0f766e;
+    }
+    .auto-display {
+      padding: 12px 14px;
+      border: 1.5px solid #93c5fd;
+      border-radius: 10px;
+      font-size: 1.02rem;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-weight: 700;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+    }
+    .reverse-result {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1.5px solid #5eead4;
+      color: #0f766e;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .reverse-result .rev-amount {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #115e59;
+    }
+    .btn-reverse {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 10px;
+      background: #0f766e;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 48px;
+      align-self: flex-end;
+      width: 100%;
+    }
+    .btn-reverse:hover { background: #115e59; }
+
+    /* 大字體廠牌按鈕牆 */
+    .brand-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .brand-btn {
+      padding: 12px 10px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: #1e293b;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .brand-btn:hover { border-color: #1e3a8a; background: #eff6ff; }
+    .brand-btn.active {
+      border-color: #1e3a8a;
+      background: #1e3a8a;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.25);
+    }
+    .brand-name { font-size: 1.02rem; font-weight: 700; }
+    .brand-fee { font-size: 0.92rem; font-weight: 600; opacity: 0.92; }
+
+    /* 大字體貨物稅率按鈕牆 */
+    .tax-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .tax-btn {
+      padding: 12px 10px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: #1e293b;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .tax-btn:hover { border-color: #0f766e; background: #f0fdfa; }
+    .tax-btn.active {
+      border-color: #0f766e;
+      background: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+    .tax-rate-main { font-size: 1.08rem; font-weight: 800; }
+    .tax-rate-desc { font-size: 0.88rem; font-weight: 600; opacity: 0.92; }
+
+    .rate-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 16px;
+    }
+    .rate-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .btn-mini, .link-mini {
+      padding: 8px 13px;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: #1e3a8a;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-mini.active {
+      background: #1e3a8a;
+      color: #fff;
+      border-color: #1e3a8a;
+    }
+    .btn-sync {
+      background: #0f766e;
+      color: #fff;
+      border-color: #0f766e;
+    }
+    .link-esun {
+      background: #007d6d;
+      color: #fff;
+      border-color: #007d6d;
+    }
+    .link-bot {
+      background: #b91c1c;
+      color: #fff;
+      border-color: #b91c1c;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.94rem;
+      color: #1e293b;
+      cursor: pointer;
+    }
+    .checkbox-row input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+    .badge {
+      font-size: 0.86rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-weight: 700;
+    }
+    .reverse-card .badge { background: #ccfbf1; color: #0f766e; }
+    .breakdown-table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+    .breakdown-table td { padding: 10px 6px; border-bottom: 1px dashed #e2e8f0; }
+    .breakdown-table td:last-child {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .breakdown-table tr.section-sub td {
+      background: #f8fafc;
+      font-weight: 700;
+      color: #1e3a8a;
+      padding-top: 12px;
+      padding-bottom: 12px;
+    }
+    .breakdown-table tr.luxury-row td { color: #b91c1c; }
+    .total-box {
+      margin-top: 16px;
+      background: linear-gradient(135deg, #1e3a8a, #0f766e);
+      color: #fff;
+      padding: 20px 22px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .total-box .label { font-size: 1.15rem; font-weight: 700; }
+    .total-box .amount { font-size: 1.9rem; font-weight: 800; letter-spacing: 0.5px; }
+    .actions { display: flex; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+    button.main-btn {
+      flex: 1;
+      min-width: 120px;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-calc { background: #0f766e; color: #fff; }
+    .btn-reset { background: #e2e8f0; color: #1e293b; }
+    .btn-copy { background: #1e3a8a; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🇯🇵 日本外匯車落地成本試算</h1>
+      <p>前期先付 10 萬拆帳版｜雙向反推日幣得標價｜比照即期/現金銀行賣出</p>
+      <div class="status-row">
+        <span class="status-pill" id="statusPill">✅ 計算引擎運作正常</span>
+        <span class="rate-pill" id="rateStatusPill">🔄 正在同步即時匯率...</span>
+      </div>
+    </header>
+
+    <!-- 0. 雙向反推：目標總落地成本（台幣） -> 日本得標金額（日幣） -->
+    <div class="card reverse-card">
+      <div class="card-title">
+        <span>🔁 反推模式：輸入「預估總落地成本（台幣）」換算日幣得標價</span>
+        <span class="badge">含稅金／船運／廠證／雜費全自動回推</span>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label>預估總落地成本預算（台幣 TWD）</label>
+          <input type="number" id="targetTotalTwd" value="1500000" min="0" step="10000" onkeydown="if(event.key==='Enter') reverseCalc()" />
+        </div>
+        <div class="field">
+          <button type="button" class="btn-reverse" onclick="reverseCalc()">開始反推日本得標價（日幣）</button>
+        </div>
+      </div>
+      <div class="reverse-result">
+        <span id="reverseResultHint">輸入上方台幣總預算後，點擊按鈕即可自動帶入下方試算表</span>
+        <span class="rev-amount" id="reverseBidJpy">--</span>
+      </div>
+    </div>
+
+    <!-- 1. 日本端費用（前期匯款與拆帳） -->
+    <div class="card">
+      <div class="card-title">
+        <span>1. 日本端費用與前期先付拆帳（日幣 JPY）</span>
+        <span class="badge" id="jpRuleBadge">總服務＋廠證：32 萬（先付 10 萬／到台付 22 萬）</span>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label>得標車價（未稅 / 日幣）</label>
+          <input type="number" id="carPriceJpy" value="3110000" min="0" step="10000" oninput="runCalc(true)" onchange="runCalc(true)" />
+        </div>
+        <div class="field">
+          <label>前期先付（併入 CIF 完稅 / 日幣）</label>
+          <input type="number" id="prepaidJpy" value="100000" min="0" step="10000" oninput="runCalc()" onchange="runCalc()" />
+        </div>
+        <div class="field">
+          <label>到台灣才付尾款（自動扣除先付）</label>
+          <div class="auto-display" id="twBalanceDisplay">¥220,000 (約 NT$ 45,606)</div>
+        </div>
+        <div class="field">
+          <label>原代辦＋船運費總額（自動計算）</label>
+          <div class="auto-display" id="shipDisplay">¥300,000 (約 NT$ 62,190)</div>
+        </div>
+        <div class="field">
+          <label>日本拍場費（手動輸入 / 日幣）</label>
+          <input type="number" id="auctionFeeJpy" value="0" min="0" step="1000" oninput="runCalc()" onchange="runCalc()" />
+        </div>
+        <div class="field">
+          <label>日本島內拖車費（手動輸入 / 日幣）</label>
+          <input type="number" id="inlandTowJpy" value="0" min="0" step="1000" oninput="runCalc()" onchange="runCalc()" />
+        </div>
+      </div>
+
+      <!-- 匯率控制區：比照 現金匯率 / 銀行即期賣出 -->
+      <div class="rate-box">
+        <div class="grid">
+          <div class="field">
+            <label>套用日幣匯率（JPY → TWD）<span class="hint" id="rateTypeLabel">目前：現金匯率/銀行賣出</span></label>
+            <input type="number" id="exchangeRate" value="0.2083" min="0" step="0.0001" oninput="onManualRate()" onchange="onManualRate()" />
+          </div>
+          <div class="field">
+            <label>即時匯率切換與銀行牌告查詢</label>
+            <div class="hint" id="liveQuoteDetail">銀行即期賣出：-- ｜ 現金賣出：--</div>
+            <div class="rate-controls">
+              <button type="button" class="btn-mini active" id="btnCashSell" onclick="applyLiveRate('cash')">套用現金賣出</button>
+              <button type="button" class="btn-mini" id="btnSpotSell" onclick="applyLiveRate('spot')">套用即期賣出</button>
+              <button type="button" class="btn-mini btn-sync" onclick="fetchLiveRate()">↻ 更新匯率</button>
+              <a class="link-mini link-esun" href="https://www.esunbank.com/zh-tw/personal/deposit/rate/forex/foreign-exchange-rates" target="_blank" rel="noopener">🏦 玉山牌告</a>
+              <a class="link-mini link-bot" href="https://rate.bot.com.tw/xrt?Lang=zh-TW" target="_blank" rel="noopener">🏦 台銀牌告</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 廠牌選擇與日幣廠證費 -->
+    <div class="card">
+      <div class="card-title">
+        <span>2. 車輛廠牌與廠證申請費（日幣 JPY）</span>
+        <span class="badge" id="selectedBrandBadge">目前：Mercedes-Benz（2 萬日幣）</span>
+      </div>
+
+      <div class="field">
+        <label>點選廠牌（自動帶入日幣廠證費）：</label>
+        <div class="brand-grid" id="brandButtons">
+          <button type="button" class="brand-btn active" data-brand="benz" data-fee="20000" onclick="selectBrandBtn(this)">
+            <span class="brand-name">Mercedes-Benz</span>
+            <span class="brand-fee">2 萬日幣</span>
+          </button>
+          <button type="button" class="brand-btn" data-brand="bmw" data-fee="80000" onclick="selectBrandBtn(this)">
+            <span class="brand-name">BMW</span>
+            <span class="brand-fee">8 萬日幣</span>
+          </button>
+          <button type="button" class="brand-btn" data-brand="bentley" data-fee="70000" onclick="selectBrandBtn(this)">
+            <span class="brand-name">賓利 Bentley</span>
+            <span class="brand-fee">7 萬日幣</span>
+          </button>
+          <button type="button" class="brand-btn" data-brand="audi" data-fee="40000" onclick="selectBrandBtn(this)">
+            <span class="brand-name">奧迪 Audi</span>
+            <span class="brand-fee">4 萬日幣</span>
+          </button>
+          <button type="button" class="brand-btn" data-brand="porsche" data-fee="100000" onclick="selectBrandBtn(this)">
+            <span class="brand-name">保時捷 Porsche</span>
+            <span class="brand-fee">10 萬日幣</span>
+          </button>
+          <button type="button" class="brand-btn" data-brand="abarth" data-fee="80000" onclick="selectBrandBtn(this)">
+            <span class="brand-name">Abarth</span>
+            <span class="brand-fee">8 萬日幣</span>
+          </button>
+          <button type="button" class="brand-btn" data-brand="fiat" data-fee="80000" onclick="selectBrandBtn(this)">
+            <span class="brand-name">Fiat</span>
+            <span class="brand-fee">8 萬日幣</span>
+          </button>
+          <button type="button" class="brand-btn" data-brand="peugeot" data-fee="500000" onclick="selectBrandBtn(this)">
+            <span class="brand-name">Peugeot</span>
+            <span class="brand-fee">50 萬日幣</span>
+          </button>
+          <button type="button" class="brand-btn" data-brand="maserati" data-fee="100000" onclick="selectBrandBtn(this)">
+            <span class="brand-name">瑪莎 Maserati</span>
+            <span class="brand-fee">10 萬日幣</span>
+          </button>
+          <button type="button" class="brand-btn" data-brand="alfa" data-fee="90000" onclick="selectBrandBtn(this)">
+            <span class="brand-name">Alfa Romeo</span>
+            <span class="brand-fee">9 萬日幣</span>
+          </button>
+          <button type="button" class="brand-btn" data-brand="lambo" data-fee="750000" onclick="selectBrandBtn(this)">
+            <span class="brand-name">藍寶堅尼 牛</span>
+            <span class="brand-fee">75 萬日幣</span>
+          </button>
+          <button type="button" class="brand-btn" data-brand="custom" data-fee="" onclick="selectBrandBtn(this)">
+            <span class="brand-name">其他 / 自訂</span>
+            <span class="brand-fee">手動輸入日幣</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top: 16px;">
+        <div class="field">
+          <label>原廠證費用（日幣 JPY）<span class="hint" id="certTwdHint"></span></label>
+          <input type="number" id="certFeeJpy" value="20000" min="0" step="1000" oninput="manualCert()" onchange="manualCert()" />
+        </div>
+      </div>
+
+      <!-- 大字體貨物稅率按鈕牆 -->
+      <div class="field" style="margin-top: 16px;">
+        <label>點選貨物稅率（依排氣量 / 動力）：<span class="hint" id="selectedTaxBadge">目前：30%（2,001cc 以上）</span></label>
+        <div class="tax-grid" id="taxButtons">
+          <button type="button" class="tax-btn" data-rate="0.25" data-label="25%（2,000cc 以下）" onclick="selectTaxBtn(this)">
+            <span class="tax-rate-main">25%</span>
+            <span class="tax-rate-desc">2,000cc 以下小客車</span>
+          </button>
+          <button type="button" class="tax-btn active" data-rate="0.30" data-label="30%（2,001cc 以上）" onclick="selectTaxBtn(this)">
+            <span class="tax-rate-main">30%</span>
+            <span class="tax-rate-desc">2,001cc 以上小客車</span>
+          </button>
+          <button type="button" class="tax-btn" data-rate="0.35" data-label="35%（特殊級距）" onclick="selectTaxBtn(this)">
+            <span class="tax-rate-main">35%</span>
+            <span class="tax-rate-desc">特殊高稅率級距</span>
+          </button>
+          <button type="button" class="tax-btn" data-rate="0.125" data-label="12.5%（2,000cc 以下減半）" onclick="selectTaxBtn(this)">
+            <span class="tax-rate-main">12.5%</span>
+            <span class="tax-rate-desc">2,000cc 以下油電/電動減半</span>
+          </button>
+          <button type="button" class="tax-btn" data-rate="0.15" data-label="15%（2,001cc 以上減半）" onclick="selectTaxBtn(this)">
+            <span class="tax-rate-main">15%</span>
+            <span class="tax-rate-desc">2,001cc 以上油電/電動減半</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 台灣端自訂規費 -->
+    <div class="card">
+      <div class="card-title">
+        <span>3. 台灣端規費與雜支（自訂 / 台幣 TWD）</span>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label>車測費用（ARTC 驗車）</label>
+          <input type="number" id="artcFeeTwd" value="170000" min="0" step="1000" oninput="runCalc()" onchange="runCalc()" />
+          <label class="checkbox-row">
+            <input type="checkbox" id="artcTaxAdd" checked onchange="runCalc()" />
+            <span>發票稅外加 5%（含稅：<strong id="artcTotalHint">NT$ 178,500</strong>）</span>
+          </label>
+        </div>
+        <div class="field">
+          <label>驗車來回拖車費（VAITRIX / 台灣端）</label>
+          <input type="number" id="twTowFeeTwd" value="0" min="0" step="500" oninput="runCalc()" onchange="runCalc()" />
+        </div>
+        <div class="field">
+          <label>報關 / 拆櫃 / 倉儲費</label>
+          <input type="number" id="customsBrokerFeeTwd" value="0" min="0" step="1000" oninput="runCalc()" onchange="runCalc()" />
+        </div>
+        <div class="field">
+          <label>領牌費 / 其他雜費</label>
+          <input type="number" id="miscFeeTwd" value="0" min="0" step="1000" oninput="runCalc()" onchange="runCalc()" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 個別項目明細表 -->
+    <div class="card">
+      <div class="card-title">
+        <span>4. 個別項目費用明細（台幣 TWD）</span>
+        <span class="badge" id="luxuryBadge">未達奢侈稅門檻</span>
+      </div>
+      <table class="breakdown-table">
+        <tr>
+          <td>得標車價（未稅）<span class="hint" id="detailCarJpy"></span></td>
+          <td id="detailCarTwd">$0</td>
+        </tr>
+        <tr>
+          <td>前期先付費用（已先匯日本）<span class="hint" id="detailPrepaidJpy"></span></td>
+          <td id="detailPrepaidTwd">$0</td>
+        </tr>
+        <tr>
+          <td>日本拍場費 <span class="hint" id="detailAuctionJpy"></span></td>
+          <td id="detailAuctionTwd">$0</td>
+        </tr>
+        <tr>
+          <td>日本島內拖車費 <span class="hint" id="detailTowJpy"></span></td>
+          <td id="detailTowTwd">$0</td>
+        </tr>
+        <tr class="section-sub">
+          <td>小計：台灣海關完稅價格（CIF 基準）</td>
+          <td id="detailCifTwd">$0</td>
+        </tr>
+        <tr>
+          <td>進口關稅（17.5%）</td>
+          <td id="detailImportDuty">$0</td>
+        </tr>
+        <tr>
+          <td>貨物稅（<span id="detailExciseLabel">30%</span>）</td>
+          <td id="detailExciseTax">$0</td>
+        </tr>
+        <tr>
+          <td>營業稅（5%）</td>
+          <td id="detailVatTax">$0</td>
+        </tr>
+        <tr class="luxury-row">
+          <td>特種貨物稅 / 奢侈稅（完稅＋稅金 ≥ 300萬加徵 10%）</td>
+          <td id="detailLuxuryTax">$0</td>
+        </tr>
+        <tr class="section-sub">
+          <td>小計：台灣進口稅金合計</td>
+          <td id="detailTaxSubtotal">$0</td>
+        </tr>
+        <tr>
+          <td>到台尾款（服務費＋廠證－前期先付）<span class="hint" id="detailBalanceJpy"></span></td>
+          <td id="detailBalanceTwd">$0</td>
+        </tr>
+        <tr>
+          <td>車測費用（ARTC 驗車）<span class="hint" id="detailArtcHint"></span></td>
+          <td id="detailArtcFee">$0</td>
+        </tr>
+        <tr>
+          <td>驗車來回拖車費（台灣端）</td>
+          <td id="detailTwTowFee">$0</td>
+        </tr>
+        <tr>
+          <td>報關 / 拆櫃 / 倉儲費</td>
+          <td id="detailBrokerFee">$0</td>
+        </tr>
+        <tr>
+          <td>領牌費 / 其他雜費</td>
+          <td id="detailMiscFee">$0</td>
+        </tr>
+      </table>
+
+      <div class="total-box">
+        <span class="label">預估總落地成本（台幣）</span>
+        <span class="amount" id="grandTotalTwd">NT$ 0</span>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="main-btn btn-calc" onclick="runCalc()">立即重新計算</button>
+        <button type="button" class="main-btn btn-reset" onclick="resetAll()">清空歸零</button>
+        <button type="button" class="main-btn btn-copy" onclick="copyText()">複製明細報價</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var currentBrandLabel = "Mercedes-Benz（2 萬日幣）";
+    var currentExciseRate = 0.30;
+
+    var liveRates = {
+      spotSell: 0.2073,
+      cashSell: 0.2083,
+      mode: "cash"
+    };
+
+    function toTwd(n) {
+      return "NT$ " + Math.round(n).toLocaleString("zh-TW");
+    }
+
+    function toJpy(n) {
+      return "¥" + Math.round(n).toLocaleString("ja-JP");
+    }
+
+    function numVal(id) {
+      var v = parseFloat(document.getElementById(id).value);
+      return isNaN(v) ? 0 : v;
+    }
+
+    function setRateButtons(mode) {
+      document.getElementById("btnCashSell").classList.toggle("active", mode === "cash");
+      document.getElementById("btnSpotSell").classList.toggle("active", mode === "spot");
+      var label = document.getElementById("rateTypeLabel");
+      if (mode === "cash") label.textContent = "目前：現金匯率/銀行賣出";
+      else if (mode === "spot") label.textContent = "目前：即期匯率/銀行賣出";
+      else label.textContent = "目前：手動自訂（玉山/台銀）";
+    }
+
+    function applyLiveRate(mode) {
+      liveRates.mode = mode;
+      var val = mode === "cash" ? liveRates.cashSell : liveRates.spotSell;
+      document.getElementById("exchangeRate").value = val;
+      setRateButtons(mode);
+      runCalc();
+    }
+
+    function onManualRate() {
+      liveRates.mode = "manual";
+      setRateButtons("manual");
+      runCalc();
+    }
+
+    // 穩定開放 CORS 的即時匯率 API（雙備援）
+    function fetchLiveRate() {
+      var statusEl = document.getElementById("rateStatusPill");
+      statusEl.textContent = "🔄 正在同步即時匯率...";
+
+      function onRateLoaded(midRate, sourceName) {
+        // 比照銀行牌告價差估算：即期賣出 (+0.0015)、現金賣出 (+0.0025)
+        liveRates.spotSell = parseFloat((midRate + 0.0015).toFixed(4));
+        liveRates.cashSell = parseFloat((midRate + 0.0025).toFixed(4));
+
+        var now = new Date();
+        var timeStr = now.getHours().toString().padStart(2, "0") + ":" +
+                      now.getMinutes().toString().padStart(2, "0") + ":" +
+                      now.getSeconds().toString().padStart(2, "0");
+
+        statusEl.textContent = "✅ 已同步即時匯率 (" + timeStr + "｜" + sourceName + ")";
+        document.getElementById("liveQuoteDetail").textContent =
+          "銀行即期賣出：" + liveRates.spotSell + " ｜ 現金賣出：" + liveRates.cashSell;
+
+        if (liveRates.mode !== "manual") {
+          applyLiveRate(liveRates.mode);
+        }
+      }
+
+      fetch("https://open.er-api.com/v6/latest/JPY")
+        .then(function(res) {
+          if (!res.ok) throw new Error("API 1 failed");
+          return res.json();
+        })
+        .then(function(data) {
+          if (data && data.rates && data.rates.TWD) {
+            onRateLoaded(data.rates.TWD, "即時匯率");
+          } else {
+            throw new Error("No TWD rate");
+          }
+        })
+        .catch(function() {
+          fetch("https://api.frankfurter.app/latest?from=JPY&to=TWD")
+            .then(function(res) {
+              if (!res.ok) throw new Error("API 2 failed");
+              return res.json();
+            })
+            .then(function(data) {
+              if (data && data.rates && data.rates.TWD) {
+                onRateLoaded(data.rates.TWD, "ECB備援");
+              } else {
+                throw new Error("No TWD rate in backup");
+              }
+            })
+            .catch(function() {
+              statusEl.textContent = "⚠️ 網路連線受限（請點玉山/台銀手動填入）";
+              document.getElementById("liveQuoteDetail").textContent =
+                "目前使用預設值｜即期：" + liveRates.spotSell + " ｜ 現金：" + liveRates.cashSell;
+            });
+        });
+    }
+
+    function calcFromCarPrice(carJpy) {
+      var prepaidJpy = numVal("prepaidJpy");
+      var auctionJpy = numVal("auctionFeeJpy");
+      var towJpy = numVal("inlandTowJpy");
+      var rate = numVal("exchangeRate");
+
+      var shipJpy = 0;
+      if (carJpy >= 10000000) shipJpy = carJpy * 0.04;
+      else if (carJpy > 0) shipJpy = 300000;
+
+      var certJpy = numVal("certFeeJpy");
+      var servicePlusCertJpy = shipJpy + certJpy;
+      var twBalanceJpy = Math.max(0, servicePlusCertJpy - prepaidJpy);
+
+      var carTwd = carJpy * rate;
+      var prepaidTwd = prepaidJpy * rate;
+      var auctionTwd = auctionJpy * rate;
+      var towTwd = towJpy * rate;
+      var cifTwd = carTwd + prepaidTwd + auctionTwd + towTwd;
+
+      var importDuty = cifTwd * 0.175;
+      var exciseRate = currentExciseRate;
+      var exciseTax = (cifTwd + importDuty) * exciseRate;
+      var vatTax = (cifTwd + importDuty + exciseTax) * 0.05;
+
+      var luxuryBase = cifTwd + importDuty + exciseTax + vatTax;
+      var luxuryTax = luxuryBase >= 3000000 ? luxuryBase * 0.10 : 0;
+      var taxSubtotal = importDuty + exciseTax + vatTax + luxuryTax;
+
+      var twBalanceTwd = twBalanceJpy * rate;
+
+      var artcBase = numVal("artcFeeTwd");
+      var artcTaxChecked = document.getElementById("artcTaxAdd").checked;
+      var artcTotal = artcTaxChecked ? artcBase * 1.05 : artcBase;
+
+      var twTowFee = numVal("twTowFeeTwd");
+      var brokerFee = numVal("customsBrokerFeeTwd");
+      var miscFee = numVal("miscFeeTwd");
+
+      var grandTotal = cifTwd + taxSubtotal + twBalanceTwd + artcTotal + twTowFee + brokerFee + miscFee;
+
+      return {
+        carJpy: carJpy,
+        prepaidJpy: prepaidJpy,
+        shipJpy: shipJpy,
+        certJpy: certJpy,
+        servicePlusCertJpy: servicePlusCertJpy,
+        twBalanceJpy: twBalanceJpy,
+        auctionJpy: auctionJpy,
+        towJpy: towJpy,
+        rate: rate,
+        carTwd: carTwd,
+        prepaidTwd: prepaidTwd,
+        auctionTwd: auctionTwd,
+        towTwd: towTwd,
+        cifTwd: cifTwd,
+        importDuty: importDuty,
+        exciseRate: exciseRate,
+        exciseTax: exciseTax,
+        vatTax: vatTax,
+        luxuryTax: luxuryTax,
+        taxSubtotal: taxSubtotal,
+        twBalanceTwd: twBalanceTwd,
+        artcTaxChecked: artcTaxChecked,
+        artcTotal: artcTotal,
+        twTowFee: twTowFee,
+        brokerFee: brokerFee,
+        miscFee: miscFee,
+        grandTotal: grandTotal
+      };
+    }
+
+    function reverseCalc() {
+      var targetTwd = numVal("targetTotalTwd");
+      var rate = numVal("exchangeRate");
+      var hintEl = document.getElementById("reverseResultHint");
+      var outEl = document.getElementById("reverseBidJpy");
+
+      if (rate <= 0) {
+        hintEl.textContent = "請先設定大於 0 的日幣匯率";
+        outEl.textContent = "--";
+        return;
+      }
+
+      var baseZero = calcFromCarPrice(0).grandTotal;
+      if (targetTwd <= baseZero) {
+        hintEl.textContent = "目標預算低於固定規費總和（" + toTwd(baseZero) + "），車價需為 ¥0";
+        outEl.textContent = "¥0";
+        document.getElementById("carPriceJpy").value = 0;
+        runCalc(true);
+        return;
+      }
+
+      var low = 0;
+      var high = 200000000;
+      for (var i = 0; i < 60; i++) {
+        var mid = (low + high) / 2;
+        if (calcFromCarPrice(mid).grandTotal <= targetTwd) low = mid;
+        else high = mid;
+      }
+
+      var flooredBid = Math.floor(low / 10000) * 10000;
+      document.getElementById("carPriceJpy").value = flooredBid;
+      runCalc(true);
+
+      var exactGrand = calcFromCarPrice(flooredBid).grandTotal;
+      hintEl.textContent =
+        "最高可出價 " + toJpy(Math.floor(low)) +
+        "｜已自動帶入萬位取整（試算落地：" + toTwd(exactGrand) + "）";
+      outEl.textContent = toJpy(flooredBid);
+    }
+
+    function selectBrandBtn(btnEl) {
+      var allBtns = document.querySelectorAll(".brand-btn");
+      for (var i = 0; i < allBtns.length; i++) allBtns[i].classList.remove("active");
+      btnEl.classList.add("active");
+
+      var brandKey = btnEl.getAttribute("data-brand");
+      var fee = btnEl.getAttribute("data-fee");
+      var nameText = btnEl.querySelector(".brand-name").textContent;
+      var feeText = btnEl.querySelector(".brand-fee").textContent;
+
+      if (brandKey !== "custom" && fee !== "") {
+        document.getElementById("certFeeJpy").value = fee;
+        currentBrandLabel = nameText + "（" + feeText + "）";
+      } else {
+        currentBrandLabel = nameText + "（自訂日幣）";
+      }
+      document.getElementById("selectedBrandBadge").textContent = "目前：" + currentBrandLabel;
+      runCalc();
+    }
+
+    function manualCert() {
+      var allBtns = document.querySelectorAll(".brand-btn");
+      for (var i = 0; i < allBtns.length; i++) {
+        allBtns[i].classList.toggle("active", allBtns[i].getAttribute("data-brand") === "custom");
+      }
+      currentBrandLabel = "自訂日幣廠證";
+      document.getElementById("selectedBrandBadge").textContent = "目前：" + currentBrandLabel;
+      runCalc();
+    }
+
+    function selectTaxBtn(btnEl) {
+      var allBtns = document.querySelectorAll(".tax-btn");
+      for (var i = 0; i < allBtns.length; i++) allBtns[i].classList.remove("active");
+      btnEl.classList.add("active");
+
+      currentExciseRate = parseFloat(btnEl.getAttribute("data-rate")) || 0.30;
+      document.getElementById("selectedTaxBadge").textContent = "目前：" + btnEl.getAttribute("data-label");
+      runCalc();
+    }
+
+    function runCalc(skipSyncTarget) {
+      var res = calcFromCarPrice(numVal("carPriceJpy"));
+
+      var jpBadge = document.getElementById("jpRuleBadge");
+      jpBadge.textContent =
+        "總服務＋廠證：" + Math.round(res.servicePlusCertJpy / 10000) +
+        " 萬（先付 " + Math.round(res.prepaidJpy / 10000) +
+        " 萬／到台付 " + Math.round(res.twBalanceJpy / 10000) + " 萬）";
+
+      document.getElementById("shipDisplay").textContent =
+        toJpy(res.shipJpy) + " (約 " + toTwd(res.shipJpy * res.rate) + ")";
+      document.getElementById("twBalanceDisplay").textContent =
+        toJpy(res.twBalanceJpy) + " (約 " + toTwd(res.twBalanceTwd) + ")";
+
+      var luxBadge = document.getElementById("luxuryBadge");
+      if (res.luxuryTax > 0) {
+        luxBadge.textContent = "已達 300 萬，加徵 10% 奢侈稅";
+        luxBadge.style.background = "#fee2e2";
+        luxBadge.style.color = "#b91c1c";
+      } else {
+        luxBadge.textContent = "未達 300 萬奢侈稅門檻";
+        luxBadge.style.background = "#eff6ff";
+        luxBadge.style.color = "#1e3a8a";
+      }
+
+      document.getElementById("certTwdHint").textContent = "(約 " + toTwd(res.certJpy * res.rate) + ")";
+      document.getElementById("artcTotalHint").textContent = toTwd(res.artcTotal);
+
+      document.getElementById("detailCarJpy").textContent = "(" + toJpy(res.carJpy) + ")";
+      document.getElementById("detailCarTwd").textContent = toTwd(res.carTwd);
+
+      document.getElementById("detailPrepaidJpy").textContent = "(" + toJpy(res.prepaidJpy) + ")";
+      document.getElementById("detailPrepaidTwd").textContent = toTwd(res.prepaidTwd);
+
+      document.getElementById("detailAuctionJpy").textContent = "(" + toJpy(res.auctionJpy) + ")";
+      document.getElementById("detailAuctionTwd").textContent = toTwd(res.auctionTwd);
+
+      document.getElementById("detailTowJpy").textContent = "(" + toJpy(res.towJpy) + ")";
+      document.getElementById("detailTowTwd").textContent = toTwd(res.towTwd);
+
+      document.getElementById("detailCifTwd").textContent = toTwd(res.cifTwd);
+
+      document.getElementById("detailImportDuty").textContent = toTwd(res.importDuty);
+      document.getElementById("detailExciseLabel").textContent = (res.exciseRate * 100).toFixed(1).replace(/\.0$/, "") + "%";
+      document.getElementById("detailExciseTax").textContent = toTwd(res.exciseTax);
+      document.getElementById("detailVatTax").textContent = toTwd(res.vatTax);
+      document.getElementById("detailLuxuryTax").textContent = toTwd(res.luxuryTax);
+      document.getElementById("detailTaxSubtotal").textContent = toTwd(res.taxSubtotal);
+
+      document.getElementById("detailBalanceJpy").textContent = "(" + toJpy(res.twBalanceJpy) + ")";
+      document.getElementById("detailBalanceTwd").textContent = toTwd(res.twBalanceTwd);
+
+      document.getElementById("detailArtcHint").textContent = res.artcTaxChecked ? "(含5%營業稅)" : "(未稅/含稅原價)";
+      document.getElementById("detailArtcFee").textContent = toTwd(res.artcTotal);
+      document.getElementById("detailTwTowFee").textContent = toTwd(res.twTowFee);
+      document.getElementById("detailBrokerFee").textContent = toTwd(res.brokerFee);
+      document.getElementById("detailMiscFee").textContent = toTwd(res.miscFee);
+
+      document.getElementById("grandTotalTwd").textContent = toTwd(res.grandTotal);
+
+      if (!skipSyncTarget) {
+        document.getElementById("reverseBidJpy").textContent = toJpy(res.carJpy);
+      }
+    }
+
+    function resetAll() {
+      document.getElementById("targetTotalTwd").value = 0;
+      document.getElementById("carPriceJpy").value = 0;
+      document.getElementById("prepaidJpy").value = 0;
+      document.getElementById("auctionFeeJpy").value = 0;
+      document.getElementById("inlandTowJpy").value = 0;
+      document.getElementById("artcFeeTwd").value = 0;
+      document.getElementById("twTowFeeTwd").value = 0;
+      document.getElementById("customsBrokerFeeTwd").value = 0;
+      document.getElementById("miscFeeTwd").value = 0;
+      document.getElementById("reverseResultHint").textContent = "已清空，輸入台幣總預算即可反推日本得標價";
+      document.getElementById("reverseBidJpy").textContent = "--";
+      runCalc(true);
+    }
+
+    function copyText() {
+      var rateVal = document.getElementById("exchangeRate").value;
+      var lines = [
+        "【日本外匯車落地成本明細】",
+        "廠牌：" + currentBrandLabel + "｜匯率：" + rateVal,
+        "1. 得標車價：" + document.getElementById("detailCarTwd").textContent + " " + document.getElementById("detailCarJpy").textContent,
+        "2. 前期先付(已匯日本)：" + document.getElementById("detailPrepaidTwd").textContent + " " + document.getElementById("detailPrepaidJpy").textContent,
+        "3. 日本拍場費：" + document.getElementById("detailAuctionTwd").textContent + " " + document.getElementById("detailAuctionJpy").textContent,
+        "4. 日本島內拖車：" + document.getElementById("detailTowTwd").textContent + " " + document.getElementById("detailTowJpy").textContent,
+        "▶ 完稅價格(CIF)：" + document.getElementById("detailCifTwd").textContent,
+        "5. 進口關稅(17.5%)：" + document.getElementById("detailImportDuty").textContent,
+        "6. 貨物稅(" + document.getElementById("detailExciseLabel").textContent + ")：" + document.getElementById("detailExciseTax").textContent,
+        "7. 營業稅(5%)：" + document.getElementById("detailVatTax").textContent,
+        "8. 奢侈稅：" + document.getElementById("detailLuxuryTax").textContent,
+        "9. 到台尾款(服務+廠證-先付)：" + document.getElementById("detailBalanceTwd").textContent + " " + document.getElementById("detailBalanceJpy").textContent,
+        "10. 車測費用(ARTC)：" + document.getElementById("detailArtcFee").textContent + " " + document.getElementById("detailArtcHint").textContent,
+        "11. 驗車來回拖車費：" + document.getElementById("detailTwTowFee").textContent,
+        "12. 報關/拆櫃費：" + document.getElementById("detailBrokerFee").textContent,
+        "13. 領牌/雜費：" + document.getElementById("detailMiscFee").textContent,
+        "====================",
+        "預估總落地成本：" + document.getElementById("grandTotalTwd").textContent
+      ];
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lines.join("\n")).then(function() {
+          alert("已複製完整明細到剪貼簿！");
+        });
+      } else {
+        prompt("請全選複製以下明細：", lines.join("\n"));
+      }
+    }
+
+    runCalc();
+    fetchLiveRate();
+  </script>
+</body>
+</html>
